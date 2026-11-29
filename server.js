@@ -393,11 +393,38 @@ function saveBase64Image(base64Str, originalFilename, prefix = 'upload') {
 
 
 // ===== MEDIA PERSISTENTE: el disco de Render se borra en cada deploy, por eso las imágenes
-// subidas desde el CRM se guardan también en Supabase (fila MEDIA-<archivo>) y se sirven por URL absoluta.
+// subidas desde el CRM se envían al VPS de Hostinger (cacheadas por Cloudflare Edge)
+// y solo caen a Supabase como respaldo de emergencia si el VPS no responde.
 const MEDIA_BASE_URL = process.env.CRM_PUBLIC_URL || 'https://crm.quimicadec.com';
+const VPS_MEDIA_UPLOAD_URL = process.env.VPS_MEDIA_UPLOAD_URL || 'https://quimicadec.com/api/media/upload';
 const MIME_BY_EXT = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
 
 async function persistMedia(saved) {
+    const mediaSecret = process.env.MEDIA_UPLOAD_SECRET || process.env.DEPLOY_WEBHOOK_SECRET || 'quimica_dec_deploy_secret_2026';
+
+    try {
+        const vpsRes = await fetch(VPS_MEDIA_UPLOAD_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-media-secret': mediaSecret
+            },
+            body: JSON.stringify({
+                filename: saved.filename,
+                ext: saved.ext,
+                dataBase64: saved.dataBuffer.toString('base64')
+            })
+        });
+
+        const vpsData = await vpsRes.json().catch(() => null);
+        if (vpsRes.ok && vpsData && vpsData.success && vpsData.url) {
+            return vpsData.url + '?v=' + Date.now();
+        }
+        console.warn('[PERSIST MEDIA VPS WARNING]: Respuesta inesperada del VPS:', vpsRes.status, vpsData?.error || '');
+    } catch (vpsErr) {
+        console.warn('[PERSIST MEDIA VPS FALLBACK]: No se pudo subir al VPS, usando Supabase como respaldo:', vpsErr.message);
+    }
+
     const mime = MIME_BY_EXT[saved.ext] || 'image/jpeg';
     const dataUrl = 'data:' + mime + ';base64,' + saved.dataBuffer.toString('base64');
     const { error } = await supabase.from('dec_products').upsert({
