@@ -39,6 +39,14 @@
                 ? window.DOMPurify.sanitize(String(html || ''))
                 : window.escapeHtml(html);
         };
+        window.NO_PHOTO_PLACEHOLDER = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">' +
+            '<rect width="300" height="300" fill="#0f172a"/>' +
+            '<rect x="18" y="18" width="264" height="264" rx="18" fill="none" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>' +
+            '<text x="150" y="145" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="18" font-weight="bold">SIN FOTO</text>' +
+            '<text x="150" y="170" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="12">Química DEC</text>' +
+            '</svg>'
+        );
     </script>
     <script>
         tailwind.config = {
@@ -1448,17 +1456,17 @@ ightarrow$ Ventas</p>
                                 </div>
                             </div>
 
-                            <!-- SUB-TAB 3: BANNERS DE SECCIONES (TODAS LAS 33 CATEGORÍAS DEL CATÁLOGO) -->
+                            <!-- SUB-TAB 3: BANNERS DE SECCIONES (32 CATEGORÍAS DEL CATÁLOGO) -->
                             <div id="subtab-content-banners" class="hidden space-y-4">
                                 <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                                     <div>
                                         <h4 class="font-title text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
-                                            <span class="material-symbols-outlined text-cyan-400 text-xl">collections_bookmark</span> <span>Gestor de Banners de Secciones (33 Secciones)</span>
+                                            <span class="material-symbols-outlined text-cyan-400 text-xl">collections_bookmark</span> <span>Gestor de Banners de Secciones (32 Secciones)</span>
                                         </h4>
-                                        <p class="text-[11px] text-gray-400 mt-0.5">Seleccioná un archivo de imagen (formato 4:3) para actualizar la foto de portada de cualquiera de las 33 categorías de la tienda web.</p>
+                                        <p class="text-[11px] text-gray-400 mt-0.5">Seleccioná un archivo de imagen (formato 4:3) para actualizar la foto de portada de cualquiera de las 32 categorías de la tienda web.</p>
                                     </div>
                                     <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-[11px] font-bold border border-cyan-500/30 shrink-0">
-                                        33 Categorías
+                                        32 Categorías
                                     </span>
                                 </div>
 
@@ -5618,7 +5626,7 @@ ightarrow$ Ventas</p>
             container.innerHTML = filtered.map(c => `
                 <div class="glass-panel p-4 rounded-2xl border border-purple-500/30 flex flex-col justify-between space-y-3">
                     <div class="flex items-center gap-3">
-                        <img src="${c.featured_url || c.image || 'https://quimicadec.com/wp-content/uploads/2026/04/logo_quimicadec.png'}" class="w-14 h-14 object-cover rounded-xl border border-white/10">
+                        <img src="${c.featured_url || c.image || window.NO_PHOTO_PLACEHOLDER}" onerror="this.onerror=null;this.src=window.NO_PHOTO_PLACEHOLDER;" class="w-14 h-14 object-cover rounded-xl border border-white/10">
                         <div>
                             <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold border border-purple-500/30">${c.sku}</span>
                             <h5 class="text-xs font-bold text-white uppercase mt-0.5 line-clamp-2">${c.name || c.title}</h5>
@@ -5789,7 +5797,7 @@ ightarrow$ Ventas</p>
 
                 container.innerHTML = data.ofertas.map(o => {
                     const esActivo = o.status === 'publish';
-                    const imgUrl = o.featured_url || 'https://via.placeholder.com/300x300?text=Sin+Foto';
+                    const imgUrl = o.featured_url || window.NO_PHOTO_PLACEHOLDER;
                     const items = o.gallery_items || [];
                     const reg = parseFloat(o.regular_price) || 0;
                     const sale = parseFloat(o.sale_price) || 0;
@@ -5799,7 +5807,7 @@ ightarrow$ Ventas</p>
                         <div class="bg-slate-900/80 rounded-2xl border ${esActivo ? 'border-amber-500/40' : 'border-slate-700'} p-4 flex flex-col justify-between shadow-lg">
                             <div>
                                 <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden mb-3 bg-black/40 border border-white/10">
-                                    <img src="${imgUrl}" class="w-full h-full object-cover">
+                                    <img src="${imgUrl}" onerror="this.onerror=null;this.src=window.NO_PHOTO_PLACEHOLDER;" class="w-full h-full object-cover">
                                     <div class="absolute top-2 left-2 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase bg-amber-500 text-black shadow flex items-center gap-1">
                                         <span>🏷️ OFERTA</span>
                                     </div>
@@ -6623,7 +6631,7 @@ ightarrow$ Ventas</p>
             if (subtab === 'combos') cargarVisorCombos();
             if (subtab === 'atributos') cargarTablaAtributos();
             if (subtab === 'ofertas') cargarVisorOfertas();
-            if (subtab === 'banners') renderBannersGridUI();
+            if (subtab === 'banners') cargarBannersEnVivo();
             if (subtab === 'single') {
                 if (newProductRows.length === 0) crearNuevoProductoManual();
                 cargarProductosPublicados();
@@ -6645,228 +6653,246 @@ ightarrow$ Ventas</p>
                     "name": "Productos Líquidos",
                     "slug": "productos-liquidos",
                     "desc": "Jabón para ropa Eco Plus y Premium, suavizantes, desodorantes de piso en más de 50 fragancias, lavandinas, desengrasantes, cloro y quita manchas.",
-                    "image": "/categorias/productosliquidos.jpeg"
+                    "image": "https://quimicadec.com/categorias/productosliquidos.jpeg"
           },
           {
                     "id": 2,
                     "name": "Pastas y Concentrados",
                     "slug": "pastas-y-concentrados",
                     "desc": "Pastas para elaboración de hasta 1000 litros de jabón, detergente y cera.",
-                    "image": "/categorias/pastasyconcentrados.jpeg"
+                    "image": "https://quimicadec.com/categorias/pastasyconcentrados.jpeg"
           },
           {
                     "id": 3,
                     "name": "Productos para Diluir",
                     "slug": "productos-para-diluir",
                     "desc": "Detergentes y jabones líquidos concentrados 1+4 en envases de 500cc a 10L que rinden hasta 50 litros de producto terminado.",
-                    "image": "/categorias/productosparadiluir.jpeg"
+                    "image": "https://quimicadec.com/categorias/productosparadiluir.jpeg"
           },
           {
                     "id": 4,
                     "name": "Primeras Marcas",
                     "slug": "primeras-marcas",
                     "desc": "Productos de primeras marcas.",
-                    "image": "/categorias/primerasmarcas.jpeg"
+                    "image": "https://quimicadec.com/categorias/primerasmarcas.jpeg"
           },
           {
                     "id": 5,
                     "name": "Aerosoles",
                     "slug": "aerosoles",
                     "desc": "Desinfectantes y aromatizantes ambientales CIF, Glade, Poett y Lysoform.",
-                    "image": "/categorias/aerosoles.jpeg"
+                    "image": "https://quimicadec.com/categorias/aerosoles.jpeg"
           },
           {
                     "id": 6,
                     "name": "Jabón en Polvo",
                     "slug": "jabon-en-polvo",
                     "desc": "Ala, Granby y Skip en formatos bolsa y paquetes cerrados mayoristas.",
-                    "image": "/categorias/jabonenpolvo.jpeg"
+                    "image": "https://quimicadec.com/categorias/jabonenpolvo.jpeg"
           },
           {
                     "id": 7,
                     "name": "Jabón en Pan",
                     "slug": "jabon-en-pan",
                     "desc": "Jabones blancos neutros y quitamanchas en barra de 150g y 200g: marcas Argentino, Sirkis y La Perdiz.",
-                    "image": "/categorias/jabonenpan.jpeg"
+                    "image": "https://quimicadec.com/categorias/jabonenpan.jpeg"
           },
           {
                     "id": 8,
                     "name": "Esponjas",
                     "slug": "esponjas",
                     "desc": "Esponjas con salvaúñas, fibras verdes lisas, esponjas parrilleras, de acero inoxidable, esponja vegetal y virulanas.",
-                    "image": "/categorias/esponjas.jpeg"
+                    "image": "https://quimicadec.com/categorias/esponjas.jpeg"
           },
           {
                     "id": 9,
                     "name": "Escobillones",
                     "slug": "escobillones",
                     "desc": "Escobillones para interiores y exteriores, escobas de paja y plumeros de techo.",
-                    "image": "/categorias/escobillones.jpeg"
+                    "image": "https://quimicadec.com/categorias/escobillones.jpeg"
           },
           {
                     "id": 10,
                     "name": "Cepillos",
                     "slug": "cepillos",
                     "desc": "Cepillos lava auto, lava camion, cepillos de mano de madera y plástico, cepillo planchita y cepillos de piso.",
-                    "image": "/categorias/cepillos.jpeg"
+                    "image": "https://quimicadec.com/categorias/cepillos.jpeg"
           },
           {
                     "id": 11,
                     "name": "Secadores",
                     "slug": "secadores",
                     "desc": "Secadores de piso de goma negra y reforzados en medidas de 30cm, 35cm, 37cm, 40cm y 50cm.",
-                    "image": "/categorias/secadores.jpeg"
+                    "image": "https://quimicadec.com/categorias/secadores.jpeg"
           },
           {
                     "id": 12,
                     "name": "Cabos",
                     "slug": "cabos",
                     "desc": "Cabos de madera plastificada y metálicos con rosca universal.",
-                    "image": "/categorias/cabos.jpeg"
+                    "image": "https://quimicadec.com/categorias/cabos.jpeg"
           },
           {
                     "id": 13,
                     "name": "Burletes",
                     "slug": "burlete",
                     "desc": "Aislantes autoadhesivos para puertas y ventanas.",
-                    "image": "/categorias/burletes.jpeg"
+                    "image": "https://quimicadec.com/categorias/burletes.jpeg"
           },
           {
                     "id": 14,
                     "name": "Bolsas de Residuo",
                     "slug": "bolsas",
                     "desc": "Bolsas tipo camiseta reforzadas, residuos domiciliarios, consorcio y escombros.",
-                    "image": "/categorias/bolsas.jpeg"
+                    "image": "https://quimicadec.com/categorias/bolsas.jpeg"
           },
           {
                     "id": 15,
                     "name": "Envases y Bidones",
                     "slug": "envases",
                     "desc": "Gatillos pulverizadores reforzados, botellas con escala de 750cc y 1L, envases para difusores con tapa y bidones.",
-                    "image": "/categorias/envases.jpeg"
+                    "image": "https://quimicadec.com/categorias/envases.jpeg"
           },
           {
                     "id": 16,
                     "name": "Baño y Sanitarios",
                     "slug": "bano",
                     "desc": "Escobillas limpia inodoros con base y solas, sopapas de goma, bloques adhesivos y canastitas desodorantes Pato Purific.",
-                    "image": "/categorias/baño.jpeg"
+                    "image": "https://quimicadec.com/categorias/ba%C3%B1o.jpeg"
           },
           {
                     "id": 17,
                     "name": "Cocina y Desengrasantes",
                     "slug": "cocina",
                     "desc": "Guantes de látex, papel aluminio, film adherente, papel manteca y antorchitas para hornos.",
-                    "image": "/categorias/cocina.jpeg"
+                    "image": "https://quimicadec.com/categorias/cocina.jpeg"
           },
           {
                     "id": 18,
                     "name": "Perfumería y Fragancias",
                     "slug": "perfumeria",
                     "desc": "Perfuminas textiles que no manchan y esencias para el hogar.",
-                    "image": "/categorias/perfumeria.jpeg"
+                    "image": "https://quimicadec.com/categorias/perfumeria.jpeg"
           },
           {
                     "id": 19,
                     "name": "Sahumerios y Aromas",
                     "slug": "sahumerios",
                     "desc": "Tuk Tuk triple empaste, Sagrada Madre y carbones para defumación.",
-                    "image": "/categorias/sahumerios.jpeg"
+                    "image": "https://quimicadec.com/categorias/sahumerios.jpeg"
           },
           {
                     "id": 20,
                     "name": "Textiles de Limpieza",
                     "slug": "textiles",
                     "desc": "Trapos de piso tradicionales y consorcio, paños absorbentes tipo ballerina y franelas de limpieza.",
-                    "image": "/categorias/textiles.jpeg"
+                    "image": "https://quimicadec.com/categorias/textiles.jpeg"
           },
           {
                     "id": 21,
                     "name": "Papeles",
                     "slug": "papeles",
                     "desc": "Papel higiénico fardos, rollos de cocina y toallas intercaladas.",
-                    "image": "/categorias/papeles.jpeg"
+                    "image": "https://quimicadec.com/categorias/papeles.jpeg"
           },
           {
                     "id": 22,
                     "name": "Repelentes",
                     "slug": "repelentes",
                     "desc": "Repelentes en crema, spray y aerosol.",
-                    "image": "/categorias/repelente.jpeg"
+                    "image": "https://quimicadec.com/categorias/repelente.jpeg"
           },
           {
                     "id": 23,
                     "name": "Insecticidas",
                     "slug": "insecticidas",
                     "desc": "Insecticidas, K-Othrina y Derribante, mata yuyo, espirales, aerosoles y tramperas.",
-                    "image": "/categorias/insecticida.jpeg"
+                    "image": "https://quimicadec.com/categorias/insecticida.jpeg"
           },
           {
                     "id": 24,
                     "name": "Higiene Personal",
                     "slug": "higiene-personal",
                     "desc": "Shampoo y crema de enjuague capilar, jabones de mano, desodorantes, pasta dental, toallita femenina y cepillos de dientes.",
-                    "image": "/categorias/higiene personal.jpeg"
+                    "image": "https://quimicadec.com/categorias/higiene%20personal.jpeg"
           },
           {
                     "id": 25,
                     "name": "Jabón Tocador",
                     "slug": "jabon-tocador",
                     "desc": "Jabones en barra Dove, Plusbelle y Primordial al por mayor.",
-                    "image": "/categorias/jabontocador.jpeg"
+                    "image": "https://quimicadec.com/categorias/jabontocador.jpeg"
           },
           {
                     "id": 26,
                     "name": "Jardín",
                     "slug": "jardin",
                     "desc": "Barre-hojas plásticos chicos, medianos y grandes con rosca ajustable, rociadores y lentes de seguridad.",
-                    "image": "/categorias/jardin.jpeg"
+                    "image": "https://quimicadec.com/categorias/jardin.jpeg"
           },
           {
                     "id": 27,
                     "name": "Pileta",
                     "slug": "pileta",
                     "desc": "Pastillas de cloro triple acción, cloro granulado de disolución rápida, clarificante, soda caustica 25%, PH+, boyas, mangueras, saca hojas, bicarbonato, acido citrico y percarbonato.",
-                    "image": "/categorias/pilera.jpeg"
+                    "image": "https://quimicadec.com/categorias/pilera.jpeg"
           },
           {
                     "id": 28,
                     "name": "Automóvil",
                     "slug": "automovil",
                     "desc": "Limpia motores, revividor de cubiertas, shampoo, perfuminas, silicona, saca bichos, pinitos y gamuza magica.",
-                    "image": "/categorias/automovil.jpeg"
+                    "image": "https://quimicadec.com/categorias/automovil.jpeg"
           },
           {
                     "id": 29,
                     "name": "Kiosco y Varios",
                     "slug": "kiosco-y-varios",
                     "desc": "Pilas, cintas, focos, trincheta, tijera, plantilla, naftalina, tanza y coleros.",
-                    "image": "/categorias/kioskoyvarios.jpeg"
+                    "image": "https://quimicadec.com/categorias/kioskoyvarios.jpeg"
           },
           {
                     "id": 30,
                     "name": "Plásticos",
                     "slug": "plastico",
                     "desc": "Canastos, embudos, baldes, palas, fuentones y palanganas.",
-                    "image": "/categorias/plasticos.jpeg"
+                    "image": "https://quimicadec.com/categorias/plasticos.jpeg"
           },
           {
                     "id": 31,
                     "name": "Ofertas Semanales",
                     "slug": "ofertas-semanales",
                     "desc": "Precios especiales por bulto cerrado y promociones por volumen para maximizar tu ganancia.",
-                    "image": "/categorias/ofertassemanales.jpeg"
+                    "image": "https://quimicadec.com/categorias/ofertassemanales.jpeg"
           },
           {
                     "id": 32,
                     "name": "Combos Emprendedores",
                     "slug": "combos-emprendedores",
                     "desc": "Kits listos para revendedores con bidones, pastas y fraccionado para iniciar tu negocio de limpieza.",
-                    "image": "/categorias/combos_emprendedores.jpeg"
+                    "image": "https://quimicadec.com/categorias/combos_emprendedores.jpeg"
           }
 ];
 
         let bannersFilterQuery = '';
+
+        async function cargarBannersEnVivo() {
+            renderBannersGridUI();
+            try {
+                const resp = await fetch(`${API_URL}/categories/banners`);
+                const data = await resp.json().catch(() => null);
+                if (data && data.success && data.banners) {
+                    bannersCategoriasDB.forEach(c => {
+                        if (data.banners[c.slug]) {
+                            c.image = data.banners[c.slug];
+                        }
+                    });
+                    renderBannersGridUI();
+                }
+            } catch (e) {
+                console.warn('[BANNERS LIVE FETCH WARNING]:', e.message);
+            }
+        }
 
         function renderBannersGridUI() {
             const container = document.getElementById('banners-grid-container');
@@ -6876,7 +6902,7 @@ ightarrow$ Ventas</p>
             const filtered = bannersCategoriasDB.filter(c => !query || c.name.toLowerCase().includes(query) || c.slug.toLowerCase().includes(query));
             
             if (filtered.length === 0) {
-                container.innerHTML = `<div class="col-span-full text-center py-8 text-gray-400 text-xs font-mono">No se encontraron secciones para "${query}".</div>`;
+                container.innerHTML = `<div class="col-span-full text-center py-8 text-gray-400 text-xs font-mono">No se encontraron secciones para "${window.escapeHtml(query)}".</div>`;
                 return;
             }
             
@@ -6884,7 +6910,7 @@ ightarrow$ Ventas</p>
                 <div class="p-4 rounded-xl bg-slate-900/80 border border-white/10 hover:border-cyan-500/50 transition-all flex flex-col justify-between gap-3 shadow-lg">
                     <div>
                         <div class="relative w-full aspect-video rounded-lg overflow-hidden bg-black/40 border border-white/10 mb-2">
-                            <img id="banner-img-${c.slug}" src="${c.image || 'https://via.placeholder.com/400x225?text=Sin+Banner'}" class="w-full h-full object-cover">
+                            <img id="banner-img-${c.slug}" src="${c.image || window.NO_PHOTO_PLACEHOLDER}" onerror="this.onerror=null;this.src=window.NO_PHOTO_PLACEHOLDER;" class="w-full h-full object-cover">
                         </div>
                         <div class="flex items-center justify-between gap-2 mb-1">
                             <h4 class="font-bold text-white text-xs">${c.name}</h4>
@@ -6947,7 +6973,8 @@ ightarrow$ Ventas</p>
 
                     const imgElem = document.getElementById(`banner-img-${slug}`);
                     if (imgElem) {
-                        imgElem.src = `${data.image_url}?v=${Date.now()}`;
+                        const sep = data.image_url.includes('?') ? '&' : '?';
+                        imgElem.src = `${data.image_url}${sep}t=${Date.now()}`;
                     }
 
                     if (resDiv) {
@@ -7668,7 +7695,7 @@ ightarrow$ Ventas</p>
                         <!-- FOTO / PREVIEW -->
                         <div class="flex items-center gap-3 shrink-0">
                             <div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-950 border border-white/20 flex items-center justify-center shrink-0">
-                                <img id="preview_${rowId}" src="https://quimicadec.com/assets/img/categorias/productosparadiluir.jpeg" class="w-full h-full object-cover opacity-40">
+                                <img id="preview_${rowId}" src="${window.NO_PHOTO_PLACEHOLDER}" class="w-full h-full object-cover opacity-75">
                                 <span id="tag_${rowId}" class="absolute bottom-0 inset-x-0 bg-black/80 text-[8px] text-center text-gray-300 py-0.5 font-bold">Sin Foto</span>
                             </div>
                             <div class="space-y-1">
@@ -7985,7 +8012,7 @@ ightarrow$ Ventas</p>
                         <!-- PREVIEW FOTO / UPLOAD -->
                         <div class="flex items-center gap-3 shrink-0">
                             <div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-950 border border-white/20 flex items-center justify-center shrink-0">
-                                <img id="preview_${rowId}" src="${imageUrl || 'https://quimicadec.com/assets/img/categorias/productosparadiluir.jpeg'}" class="w-full h-full object-cover ${imageUrl ? '' : 'opacity-40'}">
+                                <img id="preview_${rowId}" src="${imageUrl || window.NO_PHOTO_PLACEHOLDER}" onerror="this.onerror=null;this.src=window.NO_PHOTO_PLACEHOLDER;" class="w-full h-full object-cover ${imageUrl ? '' : 'opacity-75'}">
                                 <span id="tag_${rowId}" class="absolute bottom-0 inset-x-0 bg-black/80 text-[8px] text-center text-gray-300 py-0.5 font-bold">${imageUrl ? 'Foto Actual' : 'Sin Foto'}</span>
                             </div>
                             <div class="space-y-1">
@@ -8247,7 +8274,7 @@ ightarrow$ Ventas</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
                     ${products.map(p => {
-                        const imgUrl = p.image_url || 'https://quimicadec.com/assets/img/categorias/productosparadiluir.jpeg';
+                        const imgUrl = p.image_url || window.NO_PHOTO_PLACEHOLDER;
                         const priceFmt = p.price ? `$ ${Number(p.price).toLocaleString('es-AR')}` : 'Sin precio';
                         const safeProd = {
                             id: p.id,
@@ -8356,7 +8383,7 @@ ightarrow$ Ventas</p>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1">
                     ${drafts.map(p => {
-                        const imgUrl = p.image_url || 'https://quimicadec.com/assets/img/categorias/productosparadiluir.jpeg';
+                        const imgUrl = p.image_url || window.NO_PHOTO_PLACEHOLDER;
                         const priceFmt = p.price ? `$ ${Number(p.price).toLocaleString('es-AR')}` : 'Sin precio';
                         const safeProd = {
                             id: p.id,

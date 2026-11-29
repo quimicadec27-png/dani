@@ -2780,7 +2780,7 @@ app.post('/api/products/update-details', requireCrmAuth, async (req, res) => {
         if (image_base64) {
             try {
                 const saved = saveBase64Image(image_base64, image_filename || `${finalSku}.jpg`, `prod_${finalSku}`);
-                uploadedImageUrl = saved.publicUrl;
+                uploadedImageUrl = await persistMedia(saved);
             } catch (e) {
                 console.error('Error guardando foto de producto:', e.message);
             }
@@ -3299,10 +3299,18 @@ Analizá la instrucción del administrador y devolvé ÚNICAMENTE un objeto JSON
 
 app.get('/api/combos', async (req, res) => {
     try {
+        const officialComboSkus = [
+            'QD-CMB-EMP-001',
+            'QD-CMB-EMP-002',
+            'QD-CMB-EMP-003',
+            'QD-CMB-EMP-004',
+            'QD-CMB-PST-001',
+            'QD-CMB-PST-002'
+        ];
         const { data: dbCombos, error } = await supabase
             .from('dec_products')
             .select('*')
-            .or('category.ilike.%Combos Emprendedores%,sku.ilike.QD-CMB%')
+            .in('sku', officialComboSkus)
             .order('name');
 
         if (error) throw error;
@@ -3336,7 +3344,7 @@ app.get('/api/combos', async (req, res) => {
 
         const combos = (dbCombos || []).map(p => {
             const meta = officialMeta[p.sku] || {};
-            const img = p.image_url || meta.featured_image || 'https://via.placeholder.com/300x300?text=Combo';
+            const img = p.image_url || meta.featured_image || '';
             return {
                 id: p.id,
                 sku: p.sku,
@@ -3347,7 +3355,7 @@ app.get('/api/combos', async (req, res) => {
                 image: img,
                 image_url: img,
                 featured_url: img,
-                gallery: [img],
+                gallery: img ? [img] : [],
                 status: p.status || 'publish',
                 stock_status: p.stock_status || 'instock'
             };
@@ -3397,6 +3405,29 @@ app.post('/api/combos/auto-link-skus', requireCrmAuth, async (req, res) => {
     }
 });
 
+app.get('/api/categories/banners', requireCrmAuth, async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('dec_products')
+            .select('sku, image_url')
+            .eq('category', 'BANNER_SISTEMA');
+
+        if (error) throw error;
+
+        const banners = {};
+        for (const row of (data || [])) {
+            if (row.sku && row.image_url) {
+                const slug = row.sku.replace(/^BANNER-/, '');
+                banners[slug] = row.image_url;
+            }
+        }
+        res.json({ success: true, banners });
+    } catch (e) {
+        console.error('[GET BANNERS ERROR]:', e.message);
+        res.status(500).json({ success: false, error: 'Error interno al consultar banners' });
+    }
+});
+
 app.post('/api/categories/upload-banner', requireCrmAuth, requirePermission('can_edit_content'), async (req, res) => {
     const stepsLog = [];
     try {
@@ -3425,6 +3456,7 @@ app.post('/api/categories/upload-banner', requireCrmAuth, requirePermission('can
         }, { onConflict: 'sku' });
         if (regErr) throw new Error('No se pudo registrar el banner: ' + regErr.message);
         stepsLog.push('3. Banner registrado: la web lo muestra en vivo.');
+        revalidateWebCache();
 
         res.json({
             success: true,
@@ -3454,7 +3486,7 @@ app.get('/api/ofertas', async (req, res) => {
             name: p.name,
             regular_price: p.price,
             sale_price: p.price,
-            featured_url: p.image_url || 'https://via.placeholder.com/300x300?text=Oferta',
+            featured_url: p.image_url || '',
             gallery_items: [p.image_url].filter(Boolean),
             status: p.status || 'publish'
         }));
