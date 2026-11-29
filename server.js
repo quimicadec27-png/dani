@@ -1898,7 +1898,7 @@ app.get('/api/crm/alertas-stock', requireCrmAuth, async (req, res) => {
                     precio: parseFloat(p.price || 0),
                     stock_actual: stockActual,
                     estado_stock: p.stock_status,
-                    imagen_url: p.image_url || 'https://quimicadec.com/assets/img/categorias/productosparadiluir.jpeg',
+                    imagen_url: p.image_url || 'https://quimicadec.com/categorias/productosparadiluir.jpeg',
                     nivel_alerta: esCritico ? 'CRÍTICO (SIN STOCK)' : 'ADVERTENCIA (STOCK BAJO)'
                 });
             }
